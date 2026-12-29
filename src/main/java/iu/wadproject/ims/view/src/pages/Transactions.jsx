@@ -3,6 +3,19 @@ import Sidebar from "../components/Sidebar";
 import { transactionService } from "../services/transactionService.js";
 import { supplierService } from "../services/supplierService.js";
 
+function formatAmount(amount, currency) {
+  if (amount == null) return "Unavailable";
+  return `${amount.toLocaleString(undefined, { maximumFractionDigits: 20 })} ${currency}`;
+}
+
+function StatusBadge({ status }) {
+  return (
+    <span className={`status-badge status-${status.toLowerCase()}`}>
+      {status}
+    </span>
+  );
+}
+
 export default function Transactions({ userRole = "admin" }) {
   const [transactions, setTransactions] = useState([]);
   const [suppliers, setSuppliers] = useState(["All Suppliers"]);
@@ -349,6 +362,17 @@ export default function Transactions({ userRole = "admin" }) {
                       >
                         Unit Price
                       </th>
+                      <th
+                        style={{
+                          textAlign: "right",
+                          padding: "10px 0",
+                          fontWeight: "600",
+                          color: "#6b7280",
+                          fontSize: "0.875rem",
+                        }}
+                      >
+                        Subtotal
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -378,7 +402,7 @@ export default function Transactions({ userRole = "admin" }) {
                                 color: "#1f2937",
                               }}
                             >
-                              {item.unitPrice}
+                              {formatAmount(item.unitPrice, item.unitPriceType)}
                             </td>
                             <td
                               style={{
@@ -388,7 +412,7 @@ export default function Transactions({ userRole = "admin" }) {
                                 fontWeight: "600",
                               }}
                             >
-                              {item.subtotal}
+                              {formatAmount(item.subtotal, item.unitPriceType)}
                             </td>
                           </tr>
                         ),
