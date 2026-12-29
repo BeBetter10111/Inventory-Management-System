@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import { supplierService } from '../services/supplierService.js';
 import { buyerService } from '../services/buyerService.js';
@@ -6,6 +7,8 @@ import { productService } from '../services/productService.js';
 import { transactionService } from '../services/transactionService.js';
 
 export default function StaffInventory({ userRole = 'staff' }) {
+  const navigate = useNavigate()
+  const [submitting, setSubmitting] = useState(false)
   const [isImportModalOpen, setIsImportModalOpen] = useState(false)
   const [isExportModalOpen, setIsExportModalOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
@@ -68,6 +71,7 @@ export default function StaffInventory({ userRole = 'staff' }) {
 
   const handleTransaction = async (type, event) => {
     event.preventDefault();
+    if (submitting) return;
 
     const isImport = type === 'Import';
     const rows = isImport ? importProducts : exportProducts;
@@ -92,8 +96,9 @@ export default function StaffInventory({ userRole = 'staff' }) {
       return;
     }
 
+    setSubmitting(true);
     try {
-      await transactionService.processTransaction(
+      const transactionId = await transactionService.processTransaction(
         type,
         isImport ? { supplierId: partyId } : null,
         isImport ? null : { buyerId: partyId },
@@ -101,24 +106,12 @@ export default function StaffInventory({ userRole = 'staff' }) {
         details,
       );
 
-      await fetchProducts();
-
-      if (isImport) {
-        setImportProducts([{ id: Date.now(), productId: '', quantity: '', unitPriceType: 'VND' }]);
-        setSelectedSupplier('');
-        setImportNote('');
-        setIsImportModalOpen(false);
-      } else {
-        setExportProducts([{ id: Date.now(), productId: '', quantity: '', unitPriceType: 'VND' }]);
-        setSelectedBuyer('');
-        setExportNote('');
-        setIsExportModalOpen(false);
-      }
-
-      alert(`${type} transaction submitted successfully.`);
+      navigate('/staff/transactions', { state: { transactionId } });
     } catch (error) {
       console.error(error);
       alert(error.message || 'Unable to process transaction.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -308,7 +301,7 @@ export default function StaffInventory({ userRole = 'staff' }) {
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
                 <button type="button" className="btn-secondary" onClick={() => setIsImportModalOpen(false)} style={{ width: 'auto', margin: 0 }}>Cancel</button>
-                <button type="submit" className="btn-primary" style={{ width: 'auto', margin: 0, backgroundColor: '#1a1a1a' }}>Import</button>
+                <button type="submit" disabled={submitting} className="btn-primary" style={{ width: 'auto', margin: 0, backgroundColor: '#1a1a1a' }}>Create pending import</button>
               </div>
             </form>
           </div>
@@ -394,7 +387,7 @@ export default function StaffInventory({ userRole = 'staff' }) {
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
                 <button type="button" className="btn-secondary" onClick={() => setIsExportModalOpen(false)} style={{ width: 'auto', margin: 0 }}>Cancel</button>
-                <button type="submit" className="btn-primary" style={{ width: 'auto', margin: 0, backgroundColor: '#1a1a1a' }}>Export</button>
+                <button type="submit" disabled={submitting} className="btn-primary" style={{ width: 'auto', margin: 0, backgroundColor: '#1a1a1a' }}>Create pending export</button>
               </div>
             </form>
           </div>
