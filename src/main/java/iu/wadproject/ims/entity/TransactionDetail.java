@@ -2,6 +2,7 @@ package iu.wadproject.ims.entity;
 
 import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import iu.wadproject.ims.entity.enums.UnitPriceType;
@@ -26,7 +27,18 @@ public class TransactionDetail {
     @Column(nullable = false)
     private Integer quantity = 0;
 
+    // Transactions recorded before unit prices were stored have no historical price.
+    @Column(updatable = false, precision = 19, scale = 4)
+    private BigDecimal unitPrice;
+
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private UnitPriceType unitPriceType;
+
+    public BigDecimal getSubtotal() {
+        if (unitPrice == null) {
+            return null;
+        }
+        return unitPrice.multiply(BigDecimal.valueOf(quantity));
+    }
 }

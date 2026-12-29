@@ -87,6 +87,7 @@ CREATE TABLE `transaction` (
 CREATE TABLE `transaction_detail` (
     `detail_id` BINARY(16) NOT NULL,
     `quantity` INT NOT NULL,
+    `unit_price` DECIMAL(19,4) DEFAULT NULL,
     `unit_price_type` ENUM('USD', 'VND') NOT NULL,
     `product_id` BINARY(16) NOT NULL,
     `transaction_id` BINARY(16) NOT NULL,
