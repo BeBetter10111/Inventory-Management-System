@@ -24,6 +24,7 @@ export default function Transactions({ userRole = "admin" }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState("All Type");
   const [supplierFilter, setSupplierFilter] = useState("All Suppliers");
+  const [statusFilter, setStatusFilter] = useState("");
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState(null);
 
@@ -70,7 +71,8 @@ export default function Transactions({ userRole = "admin" }) {
       supplierFilter === "All Suppliers" ||
       transaction.supplier?.supplierName === supplierFilter;
 
-    return matchesSearch && matchesType && matchesSupplier;
+    return matchesSearch && matchesType && matchesSupplier &&
+      (!statusFilter || transaction.status === statusFilter);
   });
 
   const handleViewDetails = (transaction) => {
@@ -135,6 +137,18 @@ export default function Transactions({ userRole = "admin" }) {
                     {type}
                   </option>
                 ))}
+              </select>
+
+              <select
+                aria-label="Transaction status"
+                className="filter-select"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="">All statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
               </select>
 
               <select
@@ -257,7 +271,7 @@ export default function Transactions({ userRole = "admin" }) {
                   color: "#6b7280",
                 }}
               >
-                ✕
+                Γ£ò
               </button>
             </div>
 
