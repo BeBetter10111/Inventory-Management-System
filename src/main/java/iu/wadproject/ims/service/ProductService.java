@@ -2,6 +2,7 @@ package iu.wadproject.ims.service;
 
 import iu.wadproject.ims.entity.Product;
 import iu.wadproject.ims.entity.enums.LogType;
+import iu.wadproject.ims.entity.enums.TransactionType;
 import iu.wadproject.ims.repository.ProductRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,21 @@ public class ProductService {
     }
 
     public Product getProductById(UUID id) {
-        return repository.findById(id).orElseThrow();
+        return repository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+    }
+
+    void adjustStock(UUID id, int quantity, TransactionType type) {
+        int updated = type == TransactionType.Import
+            ? repository.increaseStock(id, quantity)
+            : repository.decreaseStock(id, quantity);
+
+        if (updated == 0) {
+            if (!repository.existsById(id)) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found");
+            }
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Insufficient stock for product " + id);
+        }
     }
 
     public Product updateProductById(UUID id, Product detail) {
