@@ -7,6 +7,8 @@ export const transactionService = {
 
     getTransaction: async (id) => await fetchApi(`${endpoint}/${id}`, 'GET'),
 
+    updateStatus: (id, status) => fetchApi(`${endpoint}/${id}/status`, 'PATCH', { status }),
+
     processTransaction: async (transactionType, supplier, buyer, note, details) => await fetchApi(`${endpoint}/process`, 'POST', {
         transactionType: transactionType,
         supplier: supplier,
