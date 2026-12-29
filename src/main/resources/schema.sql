@@ -74,6 +74,7 @@ CREATE TABLE `transaction` (
     `date` DATE NOT NULL,
     `note` VARCHAR(255) DEFAULT NULL,
     `type` ENUM('Export', 'Import') NOT NULL,
+    `status` ENUM('Pending', 'Completed', 'Cancelled') NOT NULL DEFAULT 'Completed',
     `buyer_id` BINARY(16) DEFAULT NULL,
     `supplier_id` BINARY(16) DEFAULT NULL,
     `user_id` BINARY(16) NOT NULL,
