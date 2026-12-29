@@ -37,7 +37,7 @@ public class TransactionController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse> getTransactionById(@RequestParam UUID id) {
+    public ResponseEntity<ApiResponse> getTransactionById(@PathVariable UUID id) {
         return ResponseEntity.ok(new ApiResponse("Success", service.getTransactionById(id)));
     }
 }
