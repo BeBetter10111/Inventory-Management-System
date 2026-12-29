@@ -79,6 +79,21 @@ class TransactionServiceTests {
     }
 
     @Test
+    void insufficientStockOnSecondLineRollsBackEntireTransaction() {
+        UUID id = service.processTransaction(request(TransactionType.Export, 6, 5));
+        long transactionCount = transactions.count();
+        long detailCount = details.count();
+        long logCount = logs.count();
+        var error = assertThrows(ResponseStatusException.class, () -> service.updateStatus(id, TransactionStatus.Completed));
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals(TransactionStatus.Pending, status(id));
+        assertEquals(10, stock());
+        assertEquals(transactionCount, transactions.count());
+        assertEquals(detailCount, details.count());
+        assertEquals(logCount, logs.count());
+    }
+
+    @Test
     void rejectsInvalidQuantitiesForBothTransactionTypes() {
         for (TransactionType type : TransactionType.values()) {
             for (Integer quantity : new Integer[]{null, 0, -1}) {
