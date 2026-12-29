@@ -1,6 +1,7 @@
 package iu.wadproject.ims.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
@@ -12,12 +13,15 @@ public class EmailService {
     @Autowired
     private JavaMailSender mailSender;
 
+    @Value("${spring.mail.username}")
+    private String senderAddress;
+
     public void sendResetPasswordEmail(String toEmail, String uuid) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
 
-            helper.setFrom("Inventory Management System <email_cua_ban@gmail.com>");
+            helper.setFrom(senderAddress, "Inventory Management System");
             helper.setTo(toEmail);
             helper.setSubject("[IMS] request reset password");
 

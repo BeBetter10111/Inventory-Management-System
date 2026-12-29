@@ -25,6 +25,12 @@ Requirement:
 6. Run the project via Run and Debug tab > Select Full Stack > click run button
 7. Wait a few second for backend to initialize and you're all set.
 
+For password reset emails, set `MAIL_USERNAME` to the Gmail address and
+`MAIL_PASSWORD` to its [Google app password](https://myaccount.google.com/apppasswords)
+in the backend process environment before launching VS Code. Keep the app password
+out of version control. If a password has been committed, revoke it in Google and
+generate a replacement before restarting the backend.
+
 ## Run with Docker
 
 Requirements: Docker Desktop with Docker Compose enabled.

@@ -8,8 +8,10 @@ import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonIdentityInfo;
 import com.fasterxml.jackson.annotation.ObjectIdGenerators;
 import iu.wadproject.ims.entity.enums.TransactionType;
+import iu.wadproject.ims.entity.enums.TransactionStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor
@@ -21,6 +23,12 @@ public class Transaction {
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
     private TransactionType type;
+
+    // Existing rows already affected inventory when they were created.
+    @Column(nullable = false)
+    @ColumnDefault("'Completed'")
+    @Enumerated(EnumType.STRING)
+    private TransactionStatus status = TransactionStatus.Pending;
 
     @Column(nullable = false)
     private LocalDate date = LocalDate.now();

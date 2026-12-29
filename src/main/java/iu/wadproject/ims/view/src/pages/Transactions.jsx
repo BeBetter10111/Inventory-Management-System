@@ -1,9 +1,24 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import { transactionService } from "../services/transactionService.js";
 import { supplierService } from "../services/supplierService.js";
 
+function formatAmount(amount, currency) {
+  if (amount == null) return "Unavailable";
+  return `${amount.toLocaleString(undefined, { maximumFractionDigits: 20 })} ${currency}`;
+}
+
+function StatusBadge({ status }) {
+  return (
+    <span className={`status-badge status-${status.toLowerCase()}`}>
+      {status}
+    </span>
+  );
+}
+
 export default function Transactions({ userRole = "admin" }) {
+  const location = useLocation();
   const [transactions, setTransactions] = useState([]);
   const [suppliers, setSuppliers] = useState(["All Suppliers"]);
   const [loading, setLoading] = useState(false);
@@ -11,8 +26,11 @@ export default function Transactions({ userRole = "admin" }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState("All Type");
   const [supplierFilter, setSupplierFilter] = useState("All Suppliers");
-  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-  const [selectedTransaction, setSelectedTransaction] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [selectedId, setSelectedId] = useState(location.state?.transactionId);
+  const [updating, setUpdating] = useState(false);
+  const [statusError, setStatusError] = useState(null);
+  const selectedTransaction = transactions.find((tx) => tx.transactionId === selectedId);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -57,12 +75,40 @@ export default function Transactions({ userRole = "admin" }) {
       supplierFilter === "All Suppliers" ||
       transaction.supplier?.supplierName === supplierFilter;
 
-    return matchesSearch && matchesType && matchesSupplier;
+    return matchesSearch && matchesType && matchesSupplier &&
+      (!statusFilter || transaction.status === statusFilter);
   });
 
   const handleViewDetails = (transaction) => {
-    setSelectedTransaction(transaction);
-    setIsDetailModalOpen(true);
+    setStatusError(null);
+    setSelectedId(transaction.transactionId);
+  };
+
+  const updateStatus = async (target) => {
+    if (updating) return;
+    if (target === "Cancelled" && !window.confirm("Cancel this pending transaction?")) return;
+
+    setUpdating(true);
+    setStatusError(null);
+    try {
+      const status = await transactionService.updateStatus(selectedId, target);
+      setTransactions((current) => current.map((tx) =>
+        tx.transactionId === selectedId ? { ...tx, status } : tx
+      ));
+    } catch (error) {
+      setStatusError(error.message);
+      // Another user may have already changed this transaction.
+      try {
+        const latest = await transactionService.getTransaction(selectedId);
+        setTransactions((current) => current.map((tx) =>
+          tx.transactionId === selectedId ? latest : tx
+        ));
+      } catch {
+        setStatusError(`${error.message} Refresh to check the current status.`);
+      }
+    } finally {
+      setUpdating(false);
+    }
   };
 
   const types = ["All Type", "Import", "Export"];
@@ -125,6 +171,18 @@ export default function Transactions({ userRole = "admin" }) {
               </select>
 
               <select
+                aria-label="Transaction status"
+                className="filter-select"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="">All statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+
+              <select
                 className="filter-select"
                 value={supplierFilter}
                 onChange={(e) => setSupplierFilter(e.target.value)}
@@ -138,12 +196,13 @@ export default function Transactions({ userRole = "admin" }) {
             </div>
           </div>
 
-          <div className="table-container">
+          <div className="table-container" style={{ overflowX: "auto" }}>
             <table className="suppliers-table">
               <thead>
                 <tr>
                   <th>#</th>
                   <th>Type</th>
+                  <th>Status</th>
                   <th>Date</th>
                   <th>Supplier</th>
                   <th>Buyer</th>
@@ -162,13 +221,10 @@ export default function Transactions({ userRole = "admin" }) {
                         {transaction.type}
                       </span>
                     </td>
+                    <td><StatusBadge status={transaction.status} /></td>
                     <td>{new Date(transaction.date).toLocaleDateString()}</td>
-                    <td>
-                      {transaction.supplier?.supplierName ||
-                        transaction.buyerName ||
-                        "N/A"}
-                    </td>
-                    <td>{transaction.buyerName || "N/A"}</td>
+                    <td>{transaction.supplier?.supplierName || "N/A"}</td>
+                    <td>{transaction.buyer?.fullName || "N/A"}</td>
                     <td>{transaction.note || "-"}</td>
                     <td>
                       <button
@@ -215,11 +271,11 @@ export default function Transactions({ userRole = "admin" }) {
       </main>
 
       {/* Transaction Details Modal */}
-      {isDetailModalOpen && selectedTransaction && (
+      {selectedTransaction && (
         <div
           className="modal-overlay"
           onClick={(e) =>
-            e.target === e.currentTarget && setIsDetailModalOpen(false)
+            e.target === e.currentTarget && !updating && setSelectedId(null)
           }
         >
           <div className="modal-content">
@@ -237,7 +293,8 @@ export default function Transactions({ userRole = "admin" }) {
                 Transaction Detail - {selectedTransaction.transactionId}
               </h2>
               <button
-                onClick={() => setIsDetailModalOpen(false)}
+                disabled={updating}
+                onClick={() => setSelectedId(null)}
                 style={{
                   background: "none",
                   border: "none",
@@ -285,6 +342,10 @@ export default function Transactions({ userRole = "admin" }) {
                     </p>
                   </div>
                   <div className="detail-group">
+                    <label>Status</label>
+                    <p><StatusBadge status={selectedTransaction.status} /></p>
+                  </div>
+                  <div className="detail-group">
                     <label>Date</label>
                     <p>
                       {new Date(selectedTransaction.date).toLocaleDateString()}
@@ -292,15 +353,11 @@ export default function Transactions({ userRole = "admin" }) {
                   </div>
                   <div className="detail-group">
                     <label>Supplier</label>
-                    <p>
-                      {selectedTransaction.supplier?.supplierName ||
-                        selectedTransaction.buyerName ||
-                        "N/A"}
-                    </p>
+                    <p>{selectedTransaction.supplier?.supplierName || "N/A"}</p>
                   </div>
                   <div className="detail-group">
                     <label>Buyer</label>
-                    <p>{selectedTransaction.buyerName || "N/A"}</p>
+                    <p>{selectedTransaction.buyer?.fullName || "N/A"}</p>
                   </div>
                   <div className="detail-group">
                     <label>Note</label>
@@ -357,6 +414,17 @@ export default function Transactions({ userRole = "admin" }) {
                       >
                         Unit Price
                       </th>
+                      <th
+                        style={{
+                          textAlign: "right",
+                          padding: "10px 0",
+                          fontWeight: "600",
+                          color: "#6b7280",
+                          fontSize: "0.875rem",
+                        }}
+                      >
+                        Subtotal
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -386,7 +454,7 @@ export default function Transactions({ userRole = "admin" }) {
                                 color: "#1f2937",
                               }}
                             >
-                              {item.unitPrice}
+                              {formatAmount(item.unitPrice, item.unitPriceType)}
                             </td>
                             <td
                               style={{
@@ -396,7 +464,7 @@ export default function Transactions({ userRole = "admin" }) {
                                 fontWeight: "600",
                               }}
                             >
-                              {item.subtotal}
+                              {formatAmount(item.subtotal, item.unitPriceType)}
                             </td>
                           </tr>
                         ),
@@ -405,10 +473,12 @@ export default function Transactions({ userRole = "admin" }) {
                 </table>
               </div>
 
+              {statusError && <p role="alert" className="error-message">{statusError}</p>}
               <div
                 style={{
                   display: "flex",
                   justifyContent: "flex-end",
+                  flexWrap: "wrap",
                   gap: "10px",
                   marginTop: "30px",
                 }}
@@ -416,11 +486,32 @@ export default function Transactions({ userRole = "admin" }) {
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => setIsDetailModalOpen(false)}
+                  disabled={updating}
+                  onClick={() => setSelectedId(null)}
                   style={{ width: "auto", margin: 0 }}
                 >
                   Close
                 </button>
+                {selectedTransaction.status === "Pending" && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={updating}
+                      className="btn-delete"
+                      onClick={() => updateStatus("Cancelled")}
+                    >
+                      Cancel transaction
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updating}
+                      className="btn-submit"
+                      onClick={() => updateStatus("Completed")}
+                    >
+                      {selectedTransaction.type === "Export" ? "Confirm payment" : "Complete import"}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>

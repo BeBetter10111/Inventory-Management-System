@@ -1,5 +1,6 @@
 package iu.wadproject.ims.entity;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,8 +20,8 @@ public class Product {
     @Column(nullable = false)
     private String description;
 
-    @Column(nullable = false)
-    private Double price;
+    @Column(nullable = false, precision = 19, scale = 4)
+    private BigDecimal price;
 
     @Column(nullable = false)
     private Integer stockQuantity = 0;

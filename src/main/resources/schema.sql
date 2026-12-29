@@ -50,7 +50,7 @@ CREATE TABLE `category` (
 CREATE TABLE `product` (
     `product_id` BINARY(16) NOT NULL,
     `description` VARCHAR(255) NOT NULL,
-    `price` DOUBLE NOT NULL,
+    `price` DECIMAL(19,4) NOT NULL,
     `product_name` VARCHAR(200) NOT NULL,
     `stock_quantity` INT NOT NULL,
     `category_id` BINARY(16) NOT NULL,
@@ -74,6 +74,7 @@ CREATE TABLE `transaction` (
     `date` DATE NOT NULL,
     `note` VARCHAR(255) DEFAULT NULL,
     `type` ENUM('Export', 'Import') NOT NULL,
+    `status` ENUM('Pending', 'Completed', 'Cancelled') NOT NULL DEFAULT 'Completed',
     `buyer_id` BINARY(16) DEFAULT NULL,
     `supplier_id` BINARY(16) DEFAULT NULL,
     `user_id` BINARY(16) NOT NULL,
@@ -87,6 +88,7 @@ CREATE TABLE `transaction` (
 CREATE TABLE `transaction_detail` (
     `detail_id` BINARY(16) NOT NULL,
     `quantity` INT NOT NULL,
+    `unit_price` DECIMAL(19,4) DEFAULT NULL,
     `unit_price_type` ENUM('USD', 'VND') NOT NULL,
     `product_id` BINARY(16) NOT NULL,
     `transaction_id` BINARY(16) NOT NULL,
