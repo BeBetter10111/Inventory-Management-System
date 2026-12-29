@@ -50,7 +50,7 @@ CREATE TABLE `category` (
 CREATE TABLE `product` (
     `product_id` BINARY(16) NOT NULL,
     `description` VARCHAR(255) NOT NULL,
-    `price` DOUBLE NOT NULL,
+    `price` DECIMAL(19,4) NOT NULL,
     `product_name` VARCHAR(200) NOT NULL,
     `stock_quantity` INT NOT NULL,
     `category_id` BINARY(16) NOT NULL,
