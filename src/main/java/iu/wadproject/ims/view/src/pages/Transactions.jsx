@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import { transactionService } from "../services/transactionService.js";
 import { supplierService } from "../services/supplierService.js";
@@ -17,6 +18,7 @@ function StatusBadge({ status }) {
 }
 
 export default function Transactions({ userRole = "admin" }) {
+  const location = useLocation();
   const [transactions, setTransactions] = useState([]);
   const [suppliers, setSuppliers] = useState(["All Suppliers"]);
   const [loading, setLoading] = useState(false);
@@ -25,8 +27,10 @@ export default function Transactions({ userRole = "admin" }) {
   const [typeFilter, setTypeFilter] = useState("All Type");
   const [supplierFilter, setSupplierFilter] = useState("All Suppliers");
   const [statusFilter, setStatusFilter] = useState("");
-  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
-  const [selectedTransaction, setSelectedTransaction] = useState(null);
+  const [selectedId, setSelectedId] = useState(location.state?.transactionId);
+  const [updating, setUpdating] = useState(false);
+  const [statusError, setStatusError] = useState(null);
+  const selectedTransaction = transactions.find((tx) => tx.transactionId === selectedId);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -76,8 +80,35 @@ export default function Transactions({ userRole = "admin" }) {
   });
 
   const handleViewDetails = (transaction) => {
-    setSelectedTransaction(transaction);
-    setIsDetailModalOpen(true);
+    setStatusError(null);
+    setSelectedId(transaction.transactionId);
+  };
+
+  const updateStatus = async (target) => {
+    if (updating) return;
+    if (target === "Cancelled" && !window.confirm("Cancel this pending transaction?")) return;
+
+    setUpdating(true);
+    setStatusError(null);
+    try {
+      const status = await transactionService.updateStatus(selectedId, target);
+      setTransactions((current) => current.map((tx) =>
+        tx.transactionId === selectedId ? { ...tx, status } : tx
+      ));
+    } catch (error) {
+      setStatusError(error.message);
+      // Another user may have already changed this transaction.
+      try {
+        const latest = await transactionService.getTransaction(selectedId);
+        setTransactions((current) => current.map((tx) =>
+          tx.transactionId === selectedId ? latest : tx
+        ));
+      } catch {
+        setStatusError(`${error.message} Refresh to check the current status.`);
+      }
+    } finally {
+      setUpdating(false);
+    }
   };
 
   const types = ["All Type", "Import", "Export"];
@@ -240,11 +271,11 @@ export default function Transactions({ userRole = "admin" }) {
       </main>
 
       {/* Transaction Details Modal */}
-      {isDetailModalOpen && selectedTransaction && (
+      {selectedTransaction && (
         <div
           className="modal-overlay"
           onClick={(e) =>
-            e.target === e.currentTarget && setIsDetailModalOpen(false)
+            e.target === e.currentTarget && !updating && setSelectedId(null)
           }
         >
           <div className="modal-content">
@@ -262,7 +293,8 @@ export default function Transactions({ userRole = "admin" }) {
                 Transaction Detail - {selectedTransaction.transactionId}
               </h2>
               <button
-                onClick={() => setIsDetailModalOpen(false)}
+                disabled={updating}
+                onClick={() => setSelectedId(null)}
                 style={{
                   background: "none",
                   border: "none",
@@ -271,7 +303,7 @@ export default function Transactions({ userRole = "admin" }) {
                   color: "#6b7280",
                 }}
               >
-                Γ£ò
+                ✕
               </button>
             </div>
 
@@ -441,10 +473,12 @@ export default function Transactions({ userRole = "admin" }) {
                 </table>
               </div>
 
+              {statusError && <p role="alert" className="error-message">{statusError}</p>}
               <div
                 style={{
                   display: "flex",
                   justifyContent: "flex-end",
+                  flexWrap: "wrap",
                   gap: "10px",
                   marginTop: "30px",
                 }}
@@ -452,11 +486,32 @@ export default function Transactions({ userRole = "admin" }) {
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => setIsDetailModalOpen(false)}
+                  disabled={updating}
+                  onClick={() => setSelectedId(null)}
                   style={{ width: "auto", margin: 0 }}
                 >
                   Close
                 </button>
+                {selectedTransaction.status === "Pending" && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={updating}
+                      className="btn-delete"
+                      onClick={() => updateStatus("Cancelled")}
+                    >
+                      Cancel transaction
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updating}
+                      className="btn-submit"
+                      onClick={() => updateStatus("Completed")}
+                    >
+                      {selectedTransaction.type === "Export" ? "Confirm payment" : "Complete import"}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>
