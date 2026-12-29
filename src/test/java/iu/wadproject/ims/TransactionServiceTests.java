@@ -141,6 +141,32 @@ class TransactionServiceTests {
         assertNull(legacy.getSubtotal());
     }
 
+    @Test
+    void canExportAllStockAndThenImport() {
+        UUID exportId = service.processTransaction(request(TransactionType.Export, 10));
+        assertEquals(TransactionStatus.Pending, status(exportId));
+        assertEquals(10, stock());
+        service.updateStatus(exportId, TransactionStatus.Completed);
+        assertEquals(TransactionStatus.Completed, status(exportId));
+        assertEquals(0, stock());
+        UUID importId = service.processTransaction(request(TransactionType.Import, 4));
+        assertEquals(0, stock());
+        service.updateStatus(importId, TransactionStatus.Completed);
+        assertEquals(4, stock());
+    }
+
+    @Test
+    void cancelledTransactionsKeepTheirItemsAndCannotBeCompleted() {
+        for (TransactionType type : TransactionType.values()) {
+            UUID id = service.processTransaction(request(type, 3));
+            service.updateStatus(id, TransactionStatus.Cancelled);
+            assertEquals(TransactionStatus.Cancelled, status(id));
+            var error = assertThrows(ResponseStatusException.class, () -> service.updateStatus(id, TransactionStatus.Completed));
+            assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+            assertEquals(10, stock());
+        }
+    }
+
     private TransactionStatus status(UUID id) {
         return service.getTransactionById(id).getStatus();
     }
