@@ -60,8 +60,9 @@ public class TransactionService {
             TransactionDetail transactionDetail = new TransactionDetail();
 
             transactionDetail.setTransaction(savedTransaction);
-            transactionDetail.setProduct(detail.getProduct());
+            transactionDetail.setProduct(productInDb);
             transactionDetail.setQuantity(detail.getQuantity());
+            transactionDetail.setUnitPrice(productInDb.getPrice());
             transactionDetail.setUnitPriceType(detail.getUnitPriceType());
 
             TransactionDetail savedDetail = transactionDetailService.saveTransactionDetail(transactionDetail);
