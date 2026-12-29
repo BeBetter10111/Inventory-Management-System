@@ -163,12 +163,8 @@ export default function Transactions({ userRole = "admin" }) {
                       </span>
                     </td>
                     <td>{new Date(transaction.date).toLocaleDateString()}</td>
-                    <td>
-                      {transaction.supplier?.supplierName ||
-                        transaction.buyerName ||
-                        "N/A"}
-                    </td>
-                    <td>{transaction.buyerName || "N/A"}</td>
+                    <td>{transaction.supplier?.supplierName || "N/A"}</td>
+                    <td>{transaction.buyer?.fullName || "N/A"}</td>
                     <td>{transaction.note || "-"}</td>
                     <td>
                       <button
@@ -292,15 +288,11 @@ export default function Transactions({ userRole = "admin" }) {
                   </div>
                   <div className="detail-group">
                     <label>Supplier</label>
-                    <p>
-                      {selectedTransaction.supplier?.supplierName ||
-                        selectedTransaction.buyerName ||
-                        "N/A"}
-                    </p>
+                    <p>{selectedTransaction.supplier?.supplierName || "N/A"}</p>
                   </div>
                   <div className="detail-group">
                     <label>Buyer</label>
-                    <p>{selectedTransaction.buyerName || "N/A"}</p>
+                    <p>{selectedTransaction.buyer?.fullName || "N/A"}</p>
                   </div>
                   <div className="detail-group">
                     <label>Note</label>
