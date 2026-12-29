@@ -30,7 +30,7 @@ export default function StaffInventory({ userRole = 'staff' }) {
 
     const map = {};
     (txns || []).forEach((tx) => {
-      if (tx.type === 'Import' && tx.supplier && Array.isArray(tx.transactionDetails)) {
+      if (tx.type === 'Import' && tx.status === 'Completed' && tx.supplier && Array.isArray(tx.transactionDetails)) {
         const txDate = new Date(tx.date);
         tx.transactionDetails.forEach((d) => {
           const pid = d.product?.productId;
