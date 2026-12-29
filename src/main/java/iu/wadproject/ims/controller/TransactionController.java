@@ -2,6 +2,7 @@ package iu.wadproject.ims.controller;
 
 import iu.wadproject.ims.dto.request.TransactionRequest;
 import iu.wadproject.ims.dto.response.ApiResponse;
+import iu.wadproject.ims.entity.enums.TransactionStatus;
 import iu.wadproject.ims.service.TransactionService;
 
 import lombok.RequiredArgsConstructor;
@@ -31,9 +32,16 @@ public class TransactionController {
 
     @PostMapping("/process")
     public ResponseEntity<ApiResponse> processTransaction(@RequestBody TransactionRequest request) {
-        service.processTransaction(request);
+        UUID id = service.processTransaction(request);
+        return ResponseEntity.ok(new ApiResponse("Pending transaction created", id));
+    }
 
-        return ResponseEntity.ok(new ApiResponse("Inventory processed successfully", null));
+    public record StatusRequest(TransactionStatus status) {}
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<ApiResponse> updateStatus(@PathVariable UUID id, @RequestBody StatusRequest request) {
+        service.updateStatus(id, request.status());
+        return ResponseEntity.ok(new ApiResponse("Transaction status updated", request.status()));
     }
 
     @GetMapping("/{id}")
