@@ -151,12 +151,13 @@ export default function Transactions({ userRole = "admin" }) {
             </div>
           </div>
 
-          <div className="table-container">
+          <div className="table-container" style={{ overflowX: "auto" }}>
             <table className="suppliers-table">
               <thead>
                 <tr>
                   <th>#</th>
                   <th>Type</th>
+                  <th>Status</th>
                   <th>Date</th>
                   <th>Supplier</th>
                   <th>Buyer</th>
@@ -175,6 +176,7 @@ export default function Transactions({ userRole = "admin" }) {
                         {transaction.type}
                       </span>
                     </td>
+                    <td><StatusBadge status={transaction.status} /></td>
                     <td>{new Date(transaction.date).toLocaleDateString()}</td>
                     <td>{transaction.supplier?.supplierName || "N/A"}</td>
                     <td>{transaction.buyer?.fullName || "N/A"}</td>
@@ -292,6 +294,10 @@ export default function Transactions({ userRole = "admin" }) {
                         {selectedTransaction.type}
                       </span>
                     </p>
+                  </div>
+                  <div className="detail-group">
+                    <label>Status</label>
+                    <p><StatusBadge status={selectedTransaction.status} /></p>
                   </div>
                   <div className="detail-group">
                     <label>Date</label>
