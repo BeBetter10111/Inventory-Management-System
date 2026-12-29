@@ -10,12 +10,19 @@ import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/transaction")
 @RequiredArgsConstructor
 public class TransactionController {
     private final TransactionService service;
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiResponse> handleTransactionError(ResponseStatusException exception) {
+        return ResponseEntity.status(exception.getStatusCode())
+            .body(new ApiResponse(exception.getReason(), null));
+    }
 
     @GetMapping
     public ResponseEntity<ApiResponse> getAllTransactions() {
