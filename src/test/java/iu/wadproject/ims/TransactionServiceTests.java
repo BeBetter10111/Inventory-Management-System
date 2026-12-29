@@ -67,6 +67,21 @@ class TransactionServiceTests {
         product = products.save(new Product(null, "Product", "Description", BigDecimal.ONE, 10, category, null));
     }
 
+    @Test
+    void concurrentExportsDeductStockOnlyOnceWhenThereIsNotEnoughForBoth() throws Exception {
+        CyclicBarrier start = new CyclicBarrier(2);
+        UUID firstId = service.processTransaction(request(TransactionType.Export, 7));
+        UUID secondId = service.processTransaction(request(TransactionType.Export, 7));
+        assertEquals(10, stock());
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> completeAfterBarrier(start, firstId));
+            var second = executor.submit(() -> completeAfterBarrier(start, secondId));
+            assertEquals(1, first.get(10, TimeUnit.SECONDS) + second.get(10, TimeUnit.SECONDS));
+        }
+        assertEquals(3, stock());
+        assertNotEquals(status(firstId), status(secondId));
+    }
+
     private int completeAfterBarrier(CyclicBarrier start, UUID id) throws Exception {
         start.await(5, TimeUnit.SECONDS);
         try {
@@ -180,6 +195,25 @@ class TransactionServiceTests {
             assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
             assertEquals(10, stock());
         }
+    }
+
+    @Test
+    void concurrentConfirmationsOfOneTransactionApplyStockOnce() throws Exception {
+        UUID id = service.processTransaction(request(TransactionType.Export, 3));
+        long before = logs.count();
+        CyclicBarrier start = new CyclicBarrier(2);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> completeAfterBarrier(start, id));
+            var second = executor.submit(() -> completeAfterBarrier(start, id));
+            assertEquals(1, first.get(10, TimeUnit.SECONDS));
+            assertEquals(1, second.get(10, TimeUnit.SECONDS));
+        }
+        assertEquals(7, stock());
+        assertEquals(before + 1, logs.count());
+        var error = assertThrows(ResponseStatusException.class, () -> service.updateStatus(id, TransactionStatus.Cancelled));
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals(TransactionStatus.Completed, status(id));
+        assertEquals(7, stock());
     }
 
     private TransactionStatus status(UUID id) {
